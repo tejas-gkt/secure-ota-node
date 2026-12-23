@@ -1,0 +1,19 @@
+name: ci
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: sudo apt-get update && sudo apt-get install -y qemu-system-arm gcc-arm-none-eabi libnewlib-arm-none-eabi
+      - run: pip install -r tools/requirements.txt
+      - name: Host tests, including a power cut at every flash write
+        run: make -j4 test
+      - name: Update cycle on an emulated Cortex-M3
+        run: make -j4 qemu && make e2e
+      - name: STM32F411 build
+        run: make -j4 stm32
